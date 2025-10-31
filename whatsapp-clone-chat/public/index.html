@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AES Encrypted Chat Room - Hybrid Bridge</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+
+    .login-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .login-box {
+      background: white;
+      padding: 60px 40px;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+    }
+
+    .login-box h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    .encryption-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 30px;
+    }
+
+    #usernameInput {
+      width: 100%;
+      padding: 15px;
+      margin-bottom: 20px;
+      border: 2px solid #e0e7ff;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    #usernameInput:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #chatScreen {
+      display: none;
+      height: 100vh;
+      flex-direction: column;
+      background: white;
+    }
+
+    #chatScreen.show {
+      display: flex;
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .chat-header-title {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-header h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .encryption-info {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .chat-stats {
+      text-align: right;
+    }
+
+    .chat-stats span {
+      display: block;
+      font-size: 12px;
+    }
+
+    .key-exchange-section {
+      background: #fef3c7;
+      padding: 15px 20px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid #fbbf24;
+    }
+
+    .key-exchange-section label {
+      font-weight: 600;
+      color: #92400e;
+      white-space: nowrap;
+    }
+
+    #recipientSelect {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #d97706;
+      border-radius: 6px;
+      outline: none;
+      background: white;
+      font-size: 14px;
+      min-width: 150px;
+    }
+
+    #recipientSelect:focus {
+      border-color: #667eea;
+    }
+
+    #exchangeKeyBtn {
+      padding: 10px 20px;
+      font-size: 14px;
+      background: #f59e0b;
+      white-space: nowrap;
+    }
+
+    #exchangeKeyBtn:hover {
+      background: #d97706;
+    }
+
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: #f9fafb;
+    }
+
+    .message {
+      margin-bottom: 16px;
+      max-width: 70%;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .message.sent {
+      margin-left: auto;
+    }
+
+    .message.received {
+      margin-right: auto;
+    }
+
+    .message-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    .message-text {
+      padding: 12px 16px;
+      border-radius: 12px;
+      word-wrap: break-word;
+    }
+
+    .message.sent .message-text {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .message.received .message-text {
+      background: white;
+      color: #1f2937;
+      border: 1px solid #e5e7eb;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #typingIndicator {
+      padding: 10px 20px;
+      font-size: 12px;
+      color: #6b7280;
+      font-style: italic;
+    }
+
+    .message-input-section {
+      padding: 20px;
+      background: white;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      gap: 10px;
+    }
+
+    #messageInput {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    #messageInput:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    #sendButton {
+      padding: 12px 24px;
+      white-space: nowrap;
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      animation: slideInRight 0.3s ease-out;
+      z-index: 1000;
+      max-width: 400px;
+      word-wrap: break-word;
+    }
+
+    .notification.success {
+      background: #10b981;
+    }
+
+    .notification.error {
+      background: #ef4444;
+    }
+
+    .notification.warning {
+      background: #f59e0b;
+    }
+
+    .notification.info {
+      background: #3b82f6;
+    }
+
+    /* Encryption Status */
+    .encryption-status {
+      background: #f8fafc;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .encryption-badge {
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .encryption-badge.internal {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .encryption-badge.external {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Console Output */
+    .console-output {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 300px;
+      max-height: 200px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.8);
+      color: #a5f3fc;
+      padding: 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      z-index: 1000;
+      display: none;
+    }
+
+    .console-output.show {
+      display: block;
+    }
+
+    .encryption-indicator {
+      position: absolute;
+      left: 10px;
+      font-size: 12px;
+      color: #6b7280;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      .message {
+        max-width: 90%;
+      }
+
+      .chat-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .chat-stats {
+        text-align: left;
+      }
+
+      .key-exchange-section {
+        flex-wrap: wrap;
+      }
+
+      #recipientSelect {
+        min-width: 100%;
+      }
+
+      #exchangeKeyBtn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen" class="login-container">
+  <div class="login-box">
+    <div class="encryption-badge">🔒 AES-256 + RSA-2048 Hybrid</div>
+    <h1>WhatsApp (AES Encryption)</h1>
+    <p style="color: #666; margin-bottom: 30px; font-size: 14px;">Secure messaging with hybrid encryption</p>
+    
+    <input id="usernameInput" placeholder="Enter username" autocomplete="off" />
+    <button id="joinButton">Join Chat</button>
+  </div>
+</div>
+
+<!-- ===== CHAT SCREEN ===== -->
+<div id="chatScreen">
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-header-title">
+      <h2>💬 WhatsApp (AES Encryption)</h2>
+      <div class="encryption-info">Connected with hybrid encryption</div>
+    </div>
+    <div class="chat-stats">
+      <span id="userCount">0 users online</span>
+      <span style="font-size: 12px;">AES-256 Encrypted</span>
+    </div>
+  </div>
+
+  <!-- Key Exchange Section -->
+  <div class="key-exchange-section">
+    <label>Send to:</label>
+    <select id="recipientSelect">
+      <option value="">Select recipient</option>
+    </select>
+    <button id="exchangeKeyBtn">🔑 Exchange Session Key</button>
+  </div>
+
+  <!-- Encryption Info -->
+  <div class="encryption-status">
+    <div class="encryption-badge internal">🔒 Internal: AES-256-GCM</div>
+    <div class="encryption-badge external">🔐 External: Hybrid RSA + AES</div>
+  </div>
+
+  <!-- Messages Container -->
+  <div id="messages" class="messages-container"></div>
+  
+  <!-- Typing Indicator -->
+  <div id="typingIndicator" style="display:none;">Someone is typing...</div>
+
+  <!-- Message Input Section -->
+  <div class="message-input-section">
+    <div class="encryption-indicator"></div>
+    <input id="messageInput" autocomplete="off" placeholder="Type a message..."/>
+    <button id="sendButton">Send</button>
+  </div>
+</div>
+
+<!-- Console Output -->
+<div id="consoleOutput" class="console-output"></div>
+
+<!-- ===== SCRIPTS ===== -->
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<!-- Hybrid Encryption Library (MUST come before client.js) -->
+<script src="/hybrid.js"></script>
+
+<!-- Client Logic (MUST come after hybrid.js) -->
+<script src="/client.js"></script>
+
+</body>
+</html>
